@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WSM Checksheet</title>
+    <link rel="shortcut icon" href="public/iljin logo.ico" type="image/x-icon">
+    <style>
+        :root { --blue: #c5d9f1; --orange: #fde9d9; --yellow: #ffff00; --header-gray: #f2f2f2; }
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 9px; margin: 0; background: #e0e0e0; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        .no-print { background: #333; padding: 5px 10px; display: flex; gap: 8px; align-items: center; color: white; z-index: 100; flex-wrap: wrap; flex-shrink: 0; }
+        .page-wrapper { display: none; height: calc(100vh - 38px); overflow-y: auto; overflow-x: hidden; }
+        .active-page { display: block; }
+        .page-container { background: white; width: 99%; margin: 4px auto; border: 1px solid #000; display: flex; flex-direction: column; padding: 8px; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 3px; }
+        th, td { border: 1px solid #000; text-align: center; vertical-align: middle; height: 15px; padding: 1px; }
+        .main-title { font-size: 12px; font-weight: bold; background: var(--header-gray); }
+        .bg-blue { background-color: var(--blue); font-weight: bold; }
+        .bg-yellow { background-color: var(--yellow); }
+        .bg-gray { background-color: #f2f2f2; }
+        input { width: 100%; border: none; font-size: 9px; text-align: center; background: transparent; outline: none; height: 100%; }
+        input:focus { background-color: #fff9c4; }
+        .sub-col-container { display: flex; height: 100%; width: 100%; }
+        .tick-box { flex: 1; border-right: 0.5px solid #000; cursor: pointer; font-weight: bold; font-size: 9px; display: flex; align-items: center; justify-content: center; }
+        .tick-box:last-child { border-right: none; }
+        .section-label { font-weight: bold; background: #ec9889; border: 1px solid #000; border-bottom: none; padding-left: 5px; font-size: 10px; margin-top: 5px; }
+        .footer-note { border: 1px solid #000; background: var(--yellow); padding: 2px; font-weight: bold; font-size: 8px; margin-top: auto; }
+        .chart-section { position: relative; border: 1px solid #000; border-top: none; display: flex; background: #fff; }
+        .y-axis { width: 45px; display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid #000; font-size: 7px; background: #f9f9f9; }
+        .y-axis span { display: block; text-align: right; padding-right: 3px; height: 12px; }
+        .chart-label-vert { position: absolute; left: -15px; top: 50%; transform: rotate(-90deg); font-weight: bold; font-size: 9px; }
+        canvas { flex-grow: 1; cursor: crosshair; background: #fff; }
+        .preheater-container .graph-label-container { width: 60px; border: 1px solid #000; border-right: none; display: flex; flex-direction: column; justify-content: space-between; padding: 5px 2px; font-weight: bold; background: #f9f9f9; }
+        .preheater-container .graph-container { position: relative; flex-grow: 1; height: 150px; border: 1px solid #000; cursor: crosshair; overflow: hidden; background: #fff; }
+        .preheater-container .graph-grid { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; background-image: linear-gradient(#ddd 1px, transparent 1px); background-size: 100% 20px; }
+        .preheater-container .point { position: absolute; width: 8px; height: 8px; background: #d32f2f; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 10; border: 1px solid #fff; }
+        .preheater-container .flex-row { display: flex; margin-top: -1px; }
+        .preheater-container .y-axis-abs { position: absolute; left: 4px; height: 100%; display: flex; flex-direction: column; justify-content: space-between; font-size: 8px; pointer-events: none; font-weight: bold; }
+        .preheater-container .cell-input { width: 100%; border: none; text-align: center; font-size: 9px; background: transparent; }
+        .tick-cell { cursor: pointer; font-weight: bold; font-size: 10px; user-select: none; }
+        .tick-group { display: flex; flex-direction: column; gap: 1px; padding: 1px; }
+        .tick-group .tick-cell { border: 0.5px solid #ccc; font-size: 8px; line-height: 1.4; }
+        .side-label-rot { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: bold; background: var(--blue); font-size: 8px; width: 20px; }
+        .nav-btn { background: #555; color: white; border: none; padding: 3px 10px; cursor: pointer; border-radius: 3px; font-size: 10px; }
+        .nav-btn.active { background: #4CAF50; }
+        /* FULLSCREEN SLIDE */
+        body.fullscreen-slide .no-print { display: none; }
+        body.fullscreen-slide .page-wrapper.active-page { height: 100vh; }
+        @media print {
+            .no-print { display: none; }
+            .page-wrapper { display: block !important; height: auto; overflow: visible; }
+            .page-container { height: auto; border: none; width: 100%; page-break-after: always; margin: 0; padding: 5px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="no-print" id="topbar">
+    <strong>SELECT SHEET:</strong>
+    <button class="nav-btn active" id="btn-1" onclick="switchPage(1)">1 (BASIC)</button>
+    <button class="nav-btn" id="btn-2" onclick="switchPage(2)">2 (CONTROL)</button>
+    <button class="nav-btn" id="btn-3" onclick="switchPage(3)">3 (COOLING)</button>
+    <button class="nav-btn" id="btn-4" onclick="switchPage(4)">4 (PREHEATER)</button>
+    <button class="nav-btn" id="btn-5" onclick="switchPage(5)">5 (FLUX GRAVITY)</button>
+    <button class="nav-btn" id="btn-6" onclick="switchPage(6)">6 (SOLDER TEMP)</button>
+    <button class="nav-btn" id="btn-7" onclick="switchPage(7)">7 (5S)</button>
+    <button class="nav-btn" id="btn-8" onclick="switchPage(8)">8 (WAVE MACHINE)</button>
+    <button class="nav-btn" id="btn-9" onclick="switchPage(9)">9 (MAINTENANCE)</button>
+    <button class="nav-btn" id="btn-10" onclick="switchPage(10)">10 (PREHEATER FR1)</button>
+    <div style="margin-left: 10px; display: flex; gap: 8px; align-items:center;">
+        <button style="background:#4CAF50; color:white; border:none; padding:4px 10px; cursor:pointer; font-size:10px;" onclick="saveData()">💾 SAVE</button>
+        <button style="background:#e53935; color:white; border:none; padding:4px 10px; cursor:pointer; font-size:10px;" onclick="clearAllData()">🗑 CLEAR ALL</button>
+        <button style="background:#2196F3; color:white; border:none; padding:4px 10px; cursor:pointer; font-size:10px;" onclick="window.print()">🖨 PRINT</button>
+        <button id="autoSlideBtn" style="background:#ff9800; color:white; border:none; padding:4px 10px; cursor:pointer; font-size:10px;" onclick="toggleAutoSlide()">⏵ AUTO-SLIDE (5s)</button>
+        <span id="status" style="font-size: 10px; color:#90ee90;"></span>
+    </div>
+</div>
+
+<!-- PAGE 1 (BASIC) - Updated with all 13 rows from XLSX -->
+<div id="page-1" class="page-wrapper active-page">
+     <div class="page-container">
+        <table style="border-bottom: 2px solid #000;">
+            <tr>
+                <td style="width: 25%; border-right: 2px solid #000; padding: 10px;">
+                    <div style="font-weight: bold; font-size: 24px; color: #E65100;"><img src="public/ILJIN-Electronics-Logo (1).png" alt="ILJIN-Electronics-Logo" height="40px" width="100px"></div>
+                </td>
+                <td style="width: 50%; border-right: 2px solid #000; padding: 5px;">
+                    <h2 style="margin: 0; font-size: 16px;">WAVE SOLDER PROFILE CONTROL BASIC</h2>
+                    <h2 style="margin: 0; font-size: 16px;">FIGURE/MODEL WISE</h2>
+                </td>
+                <td style="width: 25%; padding: 0;">
+                    <table style="width: 100%; height: 100%; border-collapse: collapse; border:none;">
+                        <tr><td style="border:none; border-bottom: 1px solid #000; padding: 2px; text-align: left;">Doc No: 01-PRD40-MI-F-39</td></tr>
+                        <tr><td style="border:none; border-bottom: 1px solid #000; padding: 2px; text-align: left;">Issued No/Date: 01/08.03.2025</td></tr>
+                        <tr><td style="border:none; padding: 2px; text-align: left;">Rev No/Date: 01/05.07.2025</td></tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+        <table style="border-bottom: 2px solid #000; font-weight: bold;">
+            <tr>
+                <td style="width: 25%; border-right: 2px solid #000; padding: 5px; text-align: left;">MONTH : <input type="text" id="p1-month" style="width:60%; border-bottom:1px solid #000;"></td>
+                <td style="width: 25%; border-right: 2px solid #000; padding: 5px; text-align: left;">DATE: <input type="text" id="p1-date" style="width:60%; border-bottom:1px solid #000;"></td>
+                <td style="width: 25%; border-right: 2px solid #000; padding: 5px; text-align: left;">MODEL: <input type="text" id="p1-model" style="width:60%; border-bottom:1px solid #000;"></td>
+                <td style="width: 25%; padding: 5px; text-align: left;">LINE: <input type="text" id="p1-line" style="width:60%; border-bottom:1px solid #000;"></td>
+            </tr>
+        </table>
+        <table>
+            <thead><tr style="font-weight: bold; background: var(--header-gray);">
+                <td style="width: 40px;">Sr. NO</td>
+                <td style="width: 220px;" colspan="2">CONTROL BASIC FIGURE</td>
+                
+                <script>for(let i=1;i<=7;i++) document.write(`<td style="width: 60px;"><input type="text" id="p1-h-${i}"></td>`);</script>
+            </tr></thead>
+            <tbody>
+                <tr><td style="font-weight: bold;">1</td><td style="font-weight: bold; text-align: left; padding-left:5px;">DIVISION</td><td style="font-weight: bold;">SETTING &amp; SURVEY FIGURE</td><script>for(let i=1;i<=7;i++) document.write(`<td><input type="text" id="p1-r1-c${i}"></td>`);</script></tr>
+                <tr><td style="font-weight: bold;">2</td><td style="font-weight: bold; text-align: left; padding-left:5px;">SOLDER TEMP.</td><td>254°C~263°C</td><script>for(let i=1;i<=7;i++) document.write(`<td><input type="text" id="p1-r2-c${i}"></td>`);</script></tr>
+                <tr><td style="font-weight: bold;">3</td><td style="font-weight: bold; text-align: left; padding-left:5px;">PREHEATER ZONE TEMP.</td><td>FR1-100~120°C<br>FR4-120~130°C</td><script>for(let i=1;i<=7;i++) document.write(`<td><input type="text" id="p1-r3-c${i}"></td>`);</script></tr>
+                <tr><td style="font-weight: bold;">4</td><td style="font-weight: bold; text-align: left; padding-left:5px;">COOLING ZONE TEMP.</td><td>40°C~60°C</td><script>for(let i=1;i<=7;i++) document.write(`<td><input type="text" id="p1-r4-c${i}"></td>`);</script></tr>
+                <tr><td style="font-weight: bold;">5</td><td style="font-weight: bold; text-align: left; padding-left:5px;">SOLDER POT</td><td>FIRST &amp; SECOND WAVE DISTANCE (80/−5)</td><script>for(let i=1;i<=7;i++) document.write(`<td><input type="text" id="p1-r5-c${i}"></td>`);</script></tr>
+                <tr>
+                    <td style="font-weight: bold;">6</td>
+                    <td style="font-weight: bold; text-align: left; padding-left:5px;">MOTER RPM</td>
+                    <td style="text-align:left; padding-left:3px; font-size:8px;">FIRST WAVE RPM (500~1400)<br>SECOND WAVE RPM (500~1400)</td>
+                    <script>for(let i=1;i<=7;i++) document.write(`<td><input type="text" id="p1-r6-c${i}"></td>`);</script>
+                </tr>
+                <tr>
+                    <td style="font-weight: bold;">7</td>
+                    <td style="font-weight: bold; text-align: left; padding-left:5px;">WAVE HEIGHT</td>
+                    <td style="text-align:left; padding-left:3px; font-size:8px;">CHIP WAVE HEIGHT (8-10 MM)<br>MAIN WAVE HEIGHT (8-10 MM)</td>
+                    <script>for(let i=1;i<=7;i++) document.write(`<td><input type="text" id="p1-r7-c${i}"></td>`);</script>
+                </tr>
+                <tr><td style="font-weight: bold;">8</td><td style="font-weight: bold; text-align: left; padding-left:5px;">FLUX COVERAGE</td><td>FULL SPREAD SOLDER SIDE OF PCB</td><script>for(let i=1;i<=7;i++) document.write(`<td><input type="text" id="p1-r8-c${i}"></td>`);</script></tr>
+                <tr><td style="font-weight: bold;">9</td><td style="font-weight: bold; text-align: left; padding-left:5px;">CONVEYER SPEED</td><td>0.8~1.8 mtr/min</td><script>for(let i=1;i<=7;i++) document.write(`<td><input type="text" id="p1-r9-c${i}"></td>`);</script></tr>
+                <tr><td style="font-weight: bold;">10</td><td style="font-weight: bold; text-align: left; padding-left:5px;">CONVEYER ANGLE</td><td>ACCORDING TO MODEL</td><script>for(let i=1;i<=7;i++) document.write(`<td><input type="text" id="p1-r10-c${i}"></td>`);</script></tr>
+                <tr><td style="font-weight: bold;">11</td><td style="font-weight: bold; text-align: left; padding-left:5px;">FLUX LEVEL IN FLUX POT</td><td>TOP OF THE POT 20 ± 5 mm</td><script>for(let i=1;i<=7;i++) document.write(`<td><input type="text" id="p1-r11-c${i}"></td>`);</script></tr>
+                <tr><td style="font-weight: bold;">12</td><td style="font-weight: bold; text-align: left; padding-left:5px;">SOLDER LEVEL IN SOLDER BATH</td><td>TOP OF THE POT 15 ± 5 mm</td><script>for(let i=1;i<=7;i++) document.write(`<td><input type="text" id="p1-r12-c${i}"></td>`);</script></tr>
+                <tr><td style="font-weight: bold;">13</td><td style="font-weight: bold; text-align: left; padding-left:5px;">CLEAN RESIDUAL MATERIAL FROM 2ND SOLDER POT</td><td>During Model change</td><script>for(let i=1;i<=7;i++) document.write(`<td><input type="text" id="p1-r13-c${i}"></td>`);</script></tr>
+            </tbody>
+        </table>
+        <table style="border-top: 2px solid #000; margin-top: 10px;">
+            <tr>
+                <td style="width: 35%; padding: 5px; font-weight: bold; text-align: left;">RESPONSIBILITY: <input type="text" id="p1-resp" style="width:60%; border-bottom:1px solid #000;"></td>
+                <td style="width: 10%; padding: 5px; font-weight: bold;">SIGN</td>
+                <script>for(let i=1;i<=5;i++) document.write(`<td><input type="text" id="p1-sign-${i}"></td>`);</script>
+            </tr>
+        </table>
+        <table style="margin-top:5px; border:none;">
+            <tr><td colspan="2" style="text-align:left; border:none; font-weight:bold;">REMARK IF ANY :</td></tr>
+            <tr><td colspan="2" style="height:30px; vertical-align:top; border:1px solid #000;"><input type="text" id="p1-remark" style="text-align:left; padding:5px;"></td></tr>
+        </table>
+    </div>
+</div>
+
+<!-- PAGE 2 (CONTROL) -->
+<div id="page-2" class="page-wrapper">
+    <div class="page-container">
+        <table>
+            <tr>
+                <td rowspan="3" style="width:10%;font-weight:bold;font-size:14px;color:#E65100;"><img src="public/ILJIN-Electronics-Logo (1).png" alt="ILJIN-Electronics-Logo" height="40px" width="100px"></td>
+                <td rowspan="3" class="main-title">CONTROL CHART FOR SOLDERING MACHINE PARAMETER</td>
+                <td style="width:15%;text-align:left;font-size:7px;">Doc No: 01-PRD40-MI-F-36</td>
+            </tr>
+            <tr><td style="text-align:left;font-size:7px;">Issued No/Date: 01/08.03.2025</td></tr>
+            <tr><td style="text-align:left;font-size:7px;">Rev No/Date: 01/05.07.2025</td></tr>
+        </table>
+        <table>
+            <tr>
+                <td style="text-align:left;border:none;width:200px;">DATE: <input type="text" id="meta-date" style="width:80px;border-bottom:1px solid #000;"></td>
+                <td style="text-align:left;border:none;">LINE: <input type="text" id="meta-line" style="width:80px;border-bottom:1px solid #000;"></td>
+                <td class="bg-blue">DRAFTER</td><td class="bg-blue">VERIFIED</td><td class="bg-blue">REVIEWED</td><td class="bg-blue">APPROVED</td>
+            </tr>
+            <tr style="height:20px;">
+                <td colspan="2" style="border:none;"></td>
+                <td><input type="text" id="meta-drafter"></td>
+                <td><input type="text" id="meta-verified"></td>
+                <td><input type="text" id="meta-reviewed"></td>
+                <td><input type="text" id="meta-approved"></td>
+            </tr>
+        </table>
+        <table id="param-table">
+            <tr class="bg-blue">
+                <th colspan="6">PARAMETER</th>
+                <script>const timesMain=["8:30AM","9:30AM","10:30AM","11:30AM","12:30PM","13:30PM","14:30PM","15:30PM","16:30PM","18:30PM","20:30PM"];timesMain.forEach(t=>document.write(`<th style="width:68px;">${t}</th>`));</script>
+            </tr>
+            <tr style="font-size:7px;font-weight:bold;">
+                <td>Conv. Speed</td><td>Dip Time</td><td>Bath Temp</td><td colspan="2">Pre Heat Temp <hr>FR-1  FR-4</td><td>Flux Gravity</td>
+                <script>for(let i=0;i<11;i++) document.write(`<td>S D T t g</td>`);</script>
+            </tr>
+            <tr>
+                <td>0.8~1.80</td><td>2.5~6.0</td><td>254~263</td><td>100~120</td><td>120~130</td><td>.820~.826</td>
+            </tr>
+            <tr>
+                <td style="background-color:yellow;">S</td><td style="background-color:green;">D</td><td style="background-color:rgb(18,106,221);">T</td><td colspan="2" style="background-color:rgba(87,55,7,0.712);">t</td><td style="background-color:red;">g</td>
+            </tr>
+            <tbody id="param-body"></tbody>
+        </table>
+        <div class="section-label">Machine Control Setting</div>
+        <table>
+            <tr class="bg-blue" style="font-size:8px;">
+                <td style="width:140px;">Control / Time</td>
+                <td style="width:60px;">AVERAGE</td>
+                <script>const mTimes=["08:30AM","10:30AM","12:30PM","14:30PM","16:30PM","18:30PM","20:30PM","22:30PM"];mTimes.forEach(t=>document.write(`<td>${t}</td>`));</script>
+            </tr>
+            <tbody id="machine-setting-body"></tbody>
+        </table>
+        <div class="section-label">Daily Self Check List (every 01 hrs.)</div>
+        <table>
+            <tr class="bg-blue" style="font-size:7px;">
+                <td style="width:20px;">S.N</td><td style="width:150px;">Check Point</td><td style="width:120px;">Requirement</td><td style="width:30px;">Average</td>
+                <script>timesMain.forEach(t=>document.write(`<td>${t}</td>`));</script>
+            </tr>
+            <tbody id="checklist-body"></tbody>
+        </table>
+        <div class="footer-note">Note :- Clean solder pot/finger @ Every 1 hr. If abnormality found, clean immediately.</div>
+    </div>
+</div>
+
+<!-- PAGE 3 (COOLING) -->
+<div id="page-3" class="page-wrapper">
+    <div class="page-container">
+        <table>
+            <tr>
+                <td style="width:15%;font-weight:bold;font-size:18px;color:#E65100;"><img src="public/ILJIN-Electronics-Logo (1).png" alt="ILJIN-Electronics-Logo" height="40px" width="100px"></td>
+                <td class="main-title" style="font-size:14px;">Wave Soldering Cooling Temp.Check Sheet (CTP)</td>
+                <td style="width:20%;text-align:left;font-size:7px;">Doc No: 01-PRD40-MI-F-40<br>Issued No./ Date: 01/08.03.2025<br>Rev No./Date: 01/05.07.2025</td>
+            </tr>
+        </table>
+        <table>
+            <tr>
+                <td style="text-align:left;">AREA: <input type="text" id="p3-area" placeholder="MI"></td>
+                <td style="text-align:left;">Month: <input type="text" id="p3-month"></td>
+                <td style="text-align:left;">LINE: <input type="text" id="p3-line"></td>
+            </tr>
+        </table>
+        <table style="margin-top:-1px;">
+            <tr class="bg-blue">
+                <td style="width:10%;">MI</td><td style="width:15%;">CTP Item</td><td style="width:15%;">Spec.</td><td style="width:15%;">How to Check</td><td style="width:15%;">Frequency</td><td>Remarks</td>
+            </tr>
+            <tr>
+                <td><input type="text" id="p3-mi-val"></td><td>Wave soldering</td><td>(40 ~ 60°C)</td><td>Laser Gun</td><td>Every 2 Hours</td><td><input type="text" id="p3-remarks"></td>
+            </tr>
+        </table>
+        <table style="margin-top:2px;">
+            <tr class="bg-blue">
+                <td rowspan="2" style="width:25px;">TIME</td>
+                <td style="width:30px;">DATE</td>
+                <script>for(let i=1;i<=31;i++) document.write(`<td style="width:22px;">${i}</td>`);</script>
+            </tr>
+            <tr class="bg-blue">
+                <td>X1</td>
+                <script>for(let i=1;i<=31;i++) document.write(`<td><input type="text" class="cooling-input" data-col="${i}" id="x1-${i}"></td>`);</script>
+            </tr>
+            <tr>
+                <td rowspan="5" class="bg-blue" style="writing-mode:vertical-rl;transform:rotate(180deg);">TIME</td>
+                <td class="bg-blue">X2</td>
+                <script>for(let i=1;i<=31;i++) document.write(`<td><input type="text" class="cooling-input" data-col="${i}" id="x2-${i}"></td>`);</script>
+            </tr>
+            <tr>
+                <td class="bg-blue">X3</td>
+                <script>for(let i=1;i<=31;i++) document.write(`<td><input type="text" class="cooling-input" data-col="${i}" id="x3-${i}"></td>`);</script>
+            </tr>
+            <tr>
+                <td class="bg-blue">X4</td>
+                <script>for(let i=1;i<=31;i++) document.write(`<td><input type="text" class="cooling-input" data-col="${i}" id="x4-${i}"></td>`);</script>
+            </tr>
+            <tr>
+                <td class="bg-blue">X5</td>
+                <script>for(let i=1;i<=31;i++) document.write(`<td><input type="text" class="cooling-input" data-col="${i}" id="x5-${i}"></td>`);</script>
+            </tr>
+            <tr>
+                <td class="bg-blue">X6</td>
+                <script>for(let i=1;i<=31;i++) document.write(`<td><input type="text" class="cooling-input" data-col="${i}" id="x6-${i}"></td>`);</script>
+            </tr>
+            <tr class="bg-gray">
+                <td colspan="2" style="text-align:left;padding-left:5px;">TOTAL X</td>
+                <script>for(let i=1;i<=31;i++) document.write(`<td id="t-${i}"></td>`);</script>
+            </tr>
+            <tr class="bg-gray">
+                <td colspan="2" style="text-align:left;padding-left:5px;">Average X-</td>
+                <script>for(let i=1;i<=31;i++) document.write(`<td id="a-${i}"></td>`);</script>
+            </tr>
+            <tr class="bg-gray">
+                <td colspan="2" style="text-align:left;padding-left:5px;">Range R</td>
+                <script>for(let i=1;i<=31;i++) document.write(`<td id="r-${i}"></td>`);</script>
+            </tr>
+        </table>
+        <div class="chart-section" style="height:140px;margin-top:5px;">
+            <div class="chart-label-vert">X-Chart</div>
+            <div class="y-axis"><span>60 UCL</span><span>58</span><span>56</span><span>54</span><span>52</span><span>50</span><span>48</span><span>46</span><span>44</span><span>42</span><span>40 LCL</span></div>
+            <canvas id="canvasX"></canvas>
+        </div>
+        <div class="chart-section" style="height:100px;">
+            <div class="chart-label-vert">R-Chart</div>
+            <div class="y-axis"><span>10 UCL</span><span>9</span><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span><span>0 LCL</span></div>
+            <canvas id="canvasR"></canvas>
+        </div>
+        <table style="margin-top:2px;">
+            <tr>
+                <td style="width:50%;text-align:left;padding:5px;font-weight:bold;">Sign. Of Supervisor</td>
+                <td style="width:50%;text-align:left;padding:5px;font-weight:bold;">QA VERIFIED BY</td>
+            </tr>
+            <tr style="height:15px;">
+                <td colspan="2"><div style="display:flex;width:100%;"><script>for(let i=0;i<31;i++) document.write('<div style="flex:1;border-right:1px solid #000;height:15px;"></div>');</script></div></td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+<!-- PAGE 4 (PREHEATER FR4) -->
+<div id="page-4" class="page-wrapper">
+    <div class="page-container preheater-container">
+        <div style="font-weight:bold;display:flex;justify-content:space-between;border-bottom:2px solid #000;margin-bottom:5px;">
+            <div><span style="font-size:22px;font-weight:900;color:#E65100;"><img src="public/ILJIN-Electronics-Logo (1).png" alt="ILJIN-Electronics-Logo" height="40px" width="100px"></span></div>
+            <div style="font-size:14px;font-weight:bold;">Wave Soldering Preheater Temp.Check Sheet (CTP)-FR4</div>
+            <div style="font-size:8px;text-align:right;">Doc No: 01-PRD40-MI-F-41<br>Issue No./ Date: 01/ 08.03.2025<br>Rev No./Date: 01/ 05.07.2025</div>
+        </div>
+        <table>
+            <tr>
+                <td style="width:25%">AREA: <input type="text" id="ph_area" placeholder="MI"></td>
+                <td style="width:35%">Month: <input type="text" id="ph_month"></td>
+                <td>LINE: <input type="text" id="ph_line"></td>
+            </tr>
+            <tr class="bg-blue"><td>MI</td><td>CTP Item</td><td>Spec.</td><td>How to Check</td><td>Frequency</td><td>Remarks</td></tr>
+            <tr>
+                <td><input type="text" id="ph_mi_val"></td>
+                <td>Wave soldering</td><td>(120 ~ 130°C) for FR-4</td><td>Laser Gun</td><td>Every 2 Hours</td>
+                <td><input type="text" id="ph_remarks"></td>
+            </tr>
+        </table>
+        <div style="overflow-x:auto;">
+            <table style="min-width:1200px;">
+                <tr class="bg-blue">
+                    <td rowspan="10" style="width:40px; vertical-align:middle; writing-mode:vertical-rl; transform:rotate(180deg); background:#c5d9f1; font-weight:bold;">TIME</td>
+                    <td style="width:60px;">DATE</td>
+                    <script>for(let i=1;i<=31;i++) document.write(`<td style="width:45px;">${i}</td>`);</script>
+                </tr>
+                <tr><td class="bg-blue">X1</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.1" class="ph-cell" data-col="${i}" id="ph_X1_${i}"></td>`);</script></tr>
+                <tr><td class="bg-blue">X2</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.1" class="ph-cell" data-col="${i}" id="ph_X2_${i}"></td>`);</script></tr>
+                <tr><td class="bg-blue">X3</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.1" class="ph-cell" data-col="${i}" id="ph_X3_${i}"></td>`);</script></tr>
+                <tr><td class="bg-blue">X4</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.1" class="ph-cell" data-col="${i}" id="ph_X4_${i}"></td>`);</script></tr>
+                <tr><td class="bg-blue">X5</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.1" class="ph-cell" data-col="${i}" id="ph_X5_${i}"></td>`);</script></tr>
+                <tr><td class="bg-blue">X6</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.1" class="ph-cell" data-col="${i}" id="ph_X6_${i}"></td>`);</script></tr>
+                <tr class="bg-gray"><td>TOTAL X</td><script>for(let i=1;i<=31;i++) document.write(`<td id="ph_total_${i}">-</td>`);</script></tr>
+                <tr class="bg-gray" style="color:#0000FF;"><td>Average X-</td><script>for(let i=1;i<=31;i++) document.write(`<td id="ph_avg_${i}">-</td>`);</script></tr>
+                <tr class="bg-gray"><td>Range R</td><script>for(let i=1;i<=31;i++) document.write(`<td id="ph_range_${i}">-</td>`);</script></tr>
+            </table>
+        </div>
+        <div class="flex-row" style="margin-top:10px;">
+            <div class="graph-label-container"><div>UCL</div><div style="font-size:12px;">X-Chart</div><div>LCL</div></div>
+            <div class="graph-container" id="phXChart">
+                <div class="y-axis-abs"><span>130</span><span>125</span><span>120</span></div>
+                <div class="graph-grid"></div>
+                <canvas id="phCanvasX" style="width:100%;height:100%;"></canvas>
+            </div>
+        </div>
+        <div class="flex-row">
+            <div class="graph-label-container"><div>UCL</div><div style="font-size:12px;">R-Chart</div><div>LCL</div></div>
+            <div class="graph-container" id="phRChart">
+                <div class="y-axis-abs"><span>10</span><span>5</span><span>0</span></div>
+                <div class="graph-grid"></div>
+                <canvas id="phCanvasR" style="width:100%;height:100%;"></canvas>
+            </div>
+        </div>
+        <table>
+            <tr>
+                <td class="bg-blue" style="width:150px;">Sign. Of Supervisor</td>
+                <script>for(let i=1;i<=31;i++) document.write('<td style="height:20px;"></td>');</script>
+            </tr>
+            <tr>
+                <td class="bg-blue">QA VERIFIED BY</td>
+                <script>for(let i=1;i<=31;i++) document.write('<td style="height:20px;"></td>');</script>
+            </tr>
+        </table>
+    </div>
+</div>
+
+<!-- PAGE 5 (FLUX GRAVITY) -->
+<div id="page-5" class="page-wrapper">
+    <div class="page-container">
+        <table>
+            <tr>
+                <td style="width:15%;font-weight:bold;font-size:20px;color:#E65100;"><img src="public/ILJIN-Electronics-Logo (1).png" alt="ILJIN-Electronics-Logo" height="40px" width="100px"></td>
+                <td class="main-title">Wave Soldering Flux Gravity Check Sheet (CTP)</td>
+                <td style="width:20%;text-align:left;font-size:7px;">Doc No: 01-PRD40-MI-F-43<br>Issued No/Date: 01/08.03.2025<br>Rev No/Date: 01/05.07.2025</td>
+            </tr>
+        </table>
+        <table>
+            <tr>
+                <td style="text-align:left;">AREA: <input type="text" id="p5-area" placeholder="MI"></td>
+                <td style="text-align:left;">Month: <input type="text" id="p5-month"></td>
+                <td style="text-align:left;">LINE: <input type="text" id="p5-line"></td>
+            </tr>
+        </table>
+        <table>
+            <tr class="bg-blue"><td>CTP Item</td><td>Spec.</td><td>How to Check</td><td>Frequency</td><td>Remarks</td></tr>
+            <tr><td>GRAVITY</td><td>(0.820 ~ 0.826)</td><td>HYDROMETER</td><td>Every 2 Hours</td><td><input type="text" id="p5-rem"></td></tr>
+        </table>
+        <div style="overflow-x:auto;">
+            <table style="min-width:1200px;">
+                <tr class="bg-blue">
+                    <td rowspan="10" style="width:40px; vertical-align:middle; writing-mode:vertical-rl; transform:rotate(180deg); background:#c5d9f1; font-weight:bold;">TIME</td>
+                    <td style="width:60px;">DATE</td>
+                    <script>for(let i=1;i<=31;i++) document.write(`<td style="width:45px;">${i}</td>`);</script>
+                </tr>
+                <tr><td class="bg-blue">X1</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.001" class="flux-cell" data-col="${i}" id="flux_X1_${i}"></td>`);</script></tr>
+                <tr><td class="bg-blue">X2</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.001" class="flux-cell" data-col="${i}" id="flux_X2_${i}"></td>`);</script></tr>
+                <tr><td class="bg-blue">X3</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.001" class="flux-cell" data-col="${i}" id="flux_X3_${i}"></td>`);</script></tr>
+                <tr><td class="bg-blue">X4</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.001" class="flux-cell" data-col="${i}" id="flux_X4_${i}"></td>`);</script></tr>
+                <tr><td class="bg-blue">X5</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.001" class="flux-cell" data-col="${i}" id="flux_X5_${i}"></td>`);</script></tr>
+                <tr><td class="bg-blue">X6</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.001" class="flux-cell" data-col="${i}" id="flux_X6_${i}"></td>`);</script></tr>
+                <tr class="bg-gray"><td>TOTAL X</td><script>for(let i=1;i<=31;i++) document.write(`<td id="p5-tot-${i}"></td>`);</script></tr>
+                <tr class="bg-gray" style="color:blue;"><td>Average X-</td><script>for(let i=1;i<=31;i++) document.write(`<td id="p5-avg-${i}"></td>`);</script></tr>
+                <tr class="bg-gray"><td>Range R</td><script>for(let i=1;i<=31;i++) document.write(`<td id="p5-rng-${i}"></td>`);</script></tr>
+            </table>
+        </div>
+        <div class="chart-section" style="height:140px;"><div class="chart-label-vert">X-Chart</div><div class="y-axis"><span>0.826 UCL</span><span>0.825</span><span>0.824</span><span>0.823</span><span>0.822</span><span>0.820 LCL</span></div><canvas id="canvasP5X"></canvas></div>
+        <div class="chart-section" style="height:100px;"><div class="chart-label-vert">R-Chart</div><div class="y-axis"><span>0.006 UCL</span><span>0.005</span><span>0.004</span><span>0.003</span><span>0.002</span><span>0.000 LCL</span></div><canvas id="canvasP5R"></canvas></div>
+        <table style="margin-top:10px;">
+            <tr>
+                <td style="width:50%;text-align:left;padding:5px;font-weight:bold;">Sign. Of Supervisor</td>
+                <td style="width:50%;text-align:left;padding:5px;font-weight:bold;">QA VERIFIED BY</td>
+            </tr>
+            <tr style="height:15px;">
+                <td colspan="2"><div style="display:flex;width:100%;"><script>for(let i=0;i<31;i++) document.write('<div style="flex:1;border-right:1px solid #000;height:15px;"></div>');</script></div></td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+<!-- PAGE 6 (SOLDER TEMP) -->
+<div id="page-6" class="page-wrapper">
+    <div class="page-container">
+        <table>
+            <tr>
+                <td style="width:15%;font-weight:bold;font-size:18px;color:#E65100;"><img src="public/ILJIN-Electronics-Logo (1).png" alt="ILJIN-Electronics-Logo" height="40px" width="100px"></td>
+                <td class="main-title">Wave Soldering Solder Temp. Check Sheet (CTP)</td>
+                <td style="width:20%;text-align:left;font-size:7px;">Doc No: 01-PRD40-MI-F-42<br>Issued No./ Date: 02/09.09.2025<br>Rev No./Date: 01/05.07.2025</td>
+            </tr>
+        </table>
+        <table>
+            <tr>
+                <td style="text-align:left;">AREA: <input type="text" id="solder_area" placeholder="MI"></td>
+                <td style="text-align:left;">Month: <input type="text" id="solder_month"></td>
+                <td style="text-align:left;">LINE: <input type="text" id="solder_line"></td>
+            </tr>
+        </table>
+        <table>
+            <tr class="bg-blue">
+                <td style="width:10%;">MI</td><td style="width:15%;">CTP Item</td><td style="width:15%;">Spec.</td><td style="width:15%;">How to Check</td><td style="width:15%;">Frequency</td><td>Remarks</td>
+            </tr>
+            <tr>
+                <td><input type="text" id="solder_mi"></td><td>Wave soldering</td><td>(257 ~ 263°C)</td><td>Profiler</td><td>Every 2 Hours</td><td><input type="text" id="solder_remarks"></td>
+            </tr>
+        </table>
+        <div style="overflow-x:auto;">
+            <table style="min-width:1200px;">
+                <tr class="bg-blue">
+                    <td rowspan="10" style="width:40px; vertical-align:middle; writing-mode:vertical-rl; transform:rotate(180deg); background:#c5d9f1; font-weight:bold;">TIME</td>
+                    <td style="width:60px;">DATE</td>
+                    <script>for(let i=1;i<=31;i++) document.write(`<td style="width:45px;">${i}</td>`);</script>
+                </tr>
+                <tr><td class="bg-blue">X1</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.1" class="solder-calc-input" data-col="${i}" id="solder_val_X1_${i}"></td>`);</script></tr>
+                <tr><td class="bg-blue">X2</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.1" class="solder-calc-input" data-col="${i}" id="solder_val_X2_${i}"></td>`);</script></tr>
+                <tr><td class="bg-blue">X3</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.1" class="solder-calc-input" data-col="${i}" id="solder_val_X3_${i}"></td>`);</script></tr>
+                <tr><td class="bg-blue">X4</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.1" class="solder-calc-input" data-col="${i}" id="solder_val_X4_${i}"></td>`);</script></tr>
+                <tr><td class="bg-blue">X5</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.1" class="solder-calc-input" data-col="${i}" id="solder_val_X5_${i}"></td>`);</script></tr>
+                <tr><td class="bg-blue">X6</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.1" class="solder-calc-input" data-col="${i}" id="solder_val_X6_${i}"></td>`);</script></tr>
+                <tr class="bg-gray"><td>TOTAL X</td><script>for(let i=1;i<=31;i++) document.write(`<td id="solder_total_${i}"></td>`);</script></tr>
+                <tr class="bg-gray" style="color:blue;"><td>Average X-</td><script>for(let i=1;i<=31;i++) document.write(`<td id="solder_avg_${i}"></td>`);</script></tr>
+                <tr class="bg-gray"><td>Range R</td><script>for(let i=1;i<=31;i++) document.write(`<td id="solder_rng_${i}"></td>`);</script></tr>
+            </table>
+        </div>
+        <div class="chart-section" style="height:140px;margin-top:5px;"><div class="chart-label-vert">X-Chart</div><div class="y-axis"><span>263 UCL</span><span>262</span><span>261</span><span>260</span><span>259</span><span>258</span><span>257 LCL</span></div><canvas id="solderCanvasX"></canvas></div>
+        <div class="chart-section" style="height:100px;"><div class="chart-label-vert">R-Chart</div><div class="y-axis"><span>6.0 UCL</span><span>5.0</span><span>4.0</span><span>3.0</span><span>2.0</span><span>1.0</span><span>0.0 LCL</span></div><canvas id="solderCanvasR"></canvas></div>
+        <table style="margin-top:5px;">
+            <tr>
+                <td style="width:50%;text-align:left;padding:5px;font-weight:bold;">Sign. Of Supervisor</td>
+                <td style="width:50%;text-align:left;padding:5px;font-weight:bold;">QA VERIFIED BY</td>
+            </tr>
+            <tr style="height:20px;">
+                <td colspan="2"><div style="display:flex;width:100%;"><script>for(let i=0;i<31;i++) document.write('<div style="flex:1;border-right:1px solid #000;height:20px;"></div>');</script></div></td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+<!-- PAGE 7 (5S) -->
+<div id="page-7" class="page-wrapper">
+    <div class="page-container">
+        <table>
+            <tr>
+                <td style="width:15%;"><div style="font-weight:bold;font-size:20px;color:#E65100;"><img src="public/ILJIN-Electronics-Logo (1).png" alt="ILJIN-Electronics-Logo" height="40px" width="100px"></div></td>
+                <td class="main-title">5'S' CHECK SHEET FOR SOLDERING MACHINE</td>
+                <td style="width:20%;text-align:left;font-size:7px;">Doc No: 01-PRD40-MI-F-22<br>Issue No /Date: 01/01-06-2024<br>Rev No/Date: 01/05.07.2025</td>
+            </tr>
+        </table>
+        <table>
+            <tr>
+                <td style="text-align:left;">MONTH : <input type="text" id="month"></td>
+                <td style="text-align:left;">LINE: <input type="text" id="line"></td>
+                <td style="text-align:left;">SHIFT: <input type="text" id="shift"></td>
+                <td style="text-align:left;">FROM: <input type="text" id="from" style="width:30%"> TO: <input type="text" id="to" style="width:30%"></td>
+            </tr>
+        </table>
+        <table>
+            <tr class="bg-gray">
+                <td rowspan="2" style="width:30px;">S. NO</td>
+                <td rowspan="2" style="width:150px;">CHECK POINT</td>
+                <td rowspan="2" style="width:120px;">SPEC./REQ.</td>
+                <td style="width:40px;">DAY</td>
+                <td colspan="2">MON</td><td colspan="2">TUE</td><td colspan="2">WED</td><td colspan="2">THU</td><td colspan="2">FRI</td><td colspan="2">SAT</td><td colspan="2">SUN</td>
+            </tr>
+            <tr class="bg-gray">
+                <td>TIME</td>
+                <td>08:30</td><td>01:00</td><td>08:30</td><td>01:00</td><td>08:30</td><td>01:00</td><td>08:30</td><td>01:00</td><td>08:30</td><td>01:00</td><td>08:30</td><td>01:00</td><td>08:30</td><td>01:00</td>
+            </tr>
+            <script>
+                const fiveSCheckPoints=[["1","SWEEPING","MUST BE CLEAN"],["2","MATERIAL ARRANGEMENT","PROPERLY"],["3","DROPING COMPONENT","NO COMPONENT ON GROUND"],["4","REJECTION BIN","SHOULD BE AVAILABLE"],["5","MACHINE CONVEYOR","MUST BE CLEAN"],["6","CONVEYOR FINGERS","MUST BE CLEAN"],["7","DROSS KEEPING","KEPT SEPARATELY"],["8","CHECKSHEET","SHOULD BE AVAILABLE"],["9","OUTPUT CONVEYOR","MUST BE CLEAN"],["10","SOLDERING WAVE","SHOULD BE AS PER MODEL"],["11","CONVEYOR FINGERS","SHOULD NOT BE LOOSE OR DAMAGE"]];
+                fiveSCheckPoints.forEach((cp,idx)=>{
+                    document.write('<tr><td>'+cp[0]+'</td><td style="text-align:left;padding-left:5px;">'+cp[1]+'</td><td style="text-align:left;padding-left:5px;font-size:7px;">'+cp[2]+'</td><td class="bg-gray"></td>');
+                    for(let i=0;i<14;i++) document.write('<td class="tick-cell" onclick="cycleTick(this)" id="cell-'+idx+'-'+i+'">-</td>');
+                    document.write('</tr>');
+                });
+            </script>
+            <tr>
+                <td colspan="2" style="text-align:left;font-weight:bold;">RESPONSIBILITY :</td>
+                <td><input type="text" id="resp-name"></td>
+                <td class="bg-gray">SIGN</td>
+                <script>for(let i=0;i<14;i++) document.write(`<td><input type="text" id="sign1-${i}"></td>`);</script>
+            </tr>
+            <tr>
+                <td colspan="2" style="text-align:left;font-weight:bold;">CHECKED BY :</td>
+                <td><input type="text" id="checked-by"></td>
+                <td class="bg-gray">SIGN</td>
+                <script>for(let i=0;i<14;i++) document.write(`<td><input type="text" id="sign2-${i}"></td>`);</script>
+            </tr>
+        </table>
+        <table style="margin-top:5px;border:none;">
+            <tr><td colspan="18" style="text-align:left;border:none;padding:5px;font-weight:bold;">REMARK IF ANY :</td></tr>
+            <tr><td colspan="18" style="height:40px;vertical-align:top;border:1px solid #000;"><input type="text" id="remark-box" style="text-align:left;padding:5px;"></td></tr>
+        </table>
+        <table style="margin-top:5px;border:none;">
+            <tr>
+                <td style="border:none;text-align:left;font-weight:bold;">VERIFIED BY :</td>
+                <td style="border:none;text-align:right;font-weight:bold;">APPROVED BY :</td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+<!-- PAGE 8 (WAVE MACHINE) -->
+<div id="page-8" class="page-wrapper">
+    <div class="page-container">
+        <table style="border-bottom:2px solid #000;">
+            <tr>
+                <td style="width:20%; border-right:2px solid #000; padding:8px;"><div style="color:#E65100; font-size:24px; font-weight:bold;"><img src="public/ILJIN-Electronics-Logo (1).png" alt="ILJIN-Electronics-Logo" height="40px" width="100px"></div></td>
+                <td style="width:50%;" class="main-title">WAVE SOLDERING MACHINE CHECK SHEET</td>
+                <td style="width:30%; text-align:left; font-size:9px;">Doc No: 01-PRD40-MI-F-37<br>Issued No/Date: 01/08.03.2025<br>Rev No/Date: 03/12.04.2025</td>
+            </tr>
+        </table>
+        <table style="margin-top:2px;">
+            <tr>
+                <td class="bg-blue">LINE: <input type="text" id="p8-line" style="width:80px"></td>
+                <td class="bg-blue">PREPARED BY: <input type="text" id="p8-prep" style="width:100px"></td>
+                <td class="bg-blue">CHECKED BY: <input type="text" id="p8-check" style="width:100px"></td>
+                <td class="bg-blue">APPROVED BY: <input type="text" id="p8-approve" style="width:100px"></td>
+            </tr>
+        </table>
+        <div style="overflow-x:auto;">
+            <table style="min-width:1000px;">
+                <thead>
+                    <tr class="bg-blue"><th colspan="2">PARAMETER</th><th>SPECIFICATION</th><th>METHOD</th><th>MON</th><th>TUE</th><th>WED</th><th>THU</th><th>FRI</th><th>SAT</th><th>SUN</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td rowspan="6" class="side-label-rot">SIX TIME</td>
+                        <td style="text-align:left;">SPECIFIC GRAVITY</td><td>0.820~0.826</td><td>BY EQUIPMENT</td>
+                        <script>for(let d=0;d<7;d++){ document.write(`<td><div class="tick-group">`); for(let s=0;s<6;s++) document.write(`<div class="tick-cell" onclick="cycleTick(this)" id="p8_six_spgr_${d}_${s}">-</div>`); document.write(`</div></td>`);}</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">PREHEATER TEMPERATURE</td><td>100-120°C(FR-1) / 120-130°C(FR-4)</td><td>BY EQUIPMENT</td>
+                        <script>for(let d=0;d<7;d++){ document.write(`<td><div class="tick-group">`); for(let s=0;s<6;s++) document.write(`<div class="tick-cell" onclick="cycleTick(this)" id="p8_six_phtemp_${d}_${s}">-</div>`); document.write(`</div></td>`);}</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">SOLDER BATH TEMPERATURE</td><td>254~263°C</td><td>BY EQUIPMENT</td>
+                        <script>for(let d=0;d<7;d++){ document.write(`<td><div class="tick-group">`); for(let s=0;s<6;s++) document.write(`<div class="tick-cell" onclick="cycleTick(this)" id="p8_six_bath_${d}_${s}">-</div>`); document.write(`</div></td>`);}</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">LEVEL OF FLUX BUBBLES</td><td>1/2 OF PCB THICKNESS</td><td>VISUALLY</td>
+                        <script>for(let d=0;d<7;d++){ document.write(`<td><div class="tick-group">`); for(let s=0;s<6;s++) document.write(`<div class="tick-cell" onclick="cycleTick(this)" id="p8_six_bubbles_${d}_${s}">-</div>`); document.write(`</div></td>`);}</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">FLUXER HEIGHT (EVERY MODEL)</td><td>CHECK AT MODEL CHANGE</td><td>VISUALLY</td>
+                        <script>for(let d=0;d<7;d++){ document.write(`<td><div class="tick-group">`); for(let s=0;s<6;s++) document.write(`<div class="tick-cell" onclick="cycleTick(this)" id="p8_six_fluxhgt_${d}_${s}">-</div>`); document.write(`</div></td>`);}</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">AIR PRESSURE</td><td>2~3 Kg/cm2</td><td>VISUALLY</td>
+                        <script>for(let d=0;d<7;d++){ document.write(`<td><div class="tick-group">`); for(let s=0;s<6;s++) document.write(`<div class="tick-cell" onclick="cycleTick(this)" id="p8_six_airpr_${d}_${s}">-</div>`); document.write(`</div></td>`);}</script>
+                    </tr>
+                    <tr>
+                        <td rowspan="5" class="side-label-rot">IN A DAY</td>
+                        <td style="text-align:left;">SOLDER WAVE HEIGHT</td><td>1/2 OF PCB THICKNESS</td><td>VISUALLY</td>
+                        <script>for(let d=0;d<7;d++){ document.write(`<td><div class="tick-group">`); for(let s=0;s<3;s++) document.write(`<div class="tick-cell" onclick="cycleTick(this)" id="p8_inday_waveh_${d}_${s}">-</div>`); document.write(`</div></td>`);}</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">SOLDER LEVEL IN SOLDER BATH</td><td>15+/-5MM FROM TOP OF BATH</td><td>VISUALLY</td>
+                        <script>for(let d=0;d<7;d++){ document.write(`<td><div class="tick-group">`); for(let s=0;s<3;s++) document.write(`<div class="tick-cell" onclick="cycleTick(this)" id="p8_inday_lvl_${d}_${s}">-</div>`); document.write(`</div></td>`);}</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">SOLDERING DIP TIME</td><td>2.5–6.0 Sec</td><td>BY EQUIPMENT</td>
+                        <script>for(let d=0;d<7;d++){ document.write(`<td><div class="tick-group">`); for(let s=0;s<3;s++) document.write(`<div class="tick-cell" onclick="cycleTick(this)" id="p8_inday_diptime_${d}_${s}">-</div>`); document.write(`</div></td>`);}</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">DIA OF BUBBLE</td><td>&lt; 2MM</td><td>VISUALLY</td>
+                        <script>for(let d=0;d<7;d++){ document.write(`<td><div class="tick-group">`); for(let s=0;s<3;s++) document.write(`<div class="tick-cell" onclick="cycleTick(this)" id="p8_inday_bubble_${d}_${s}">-</div>`); document.write(`</div></td>`);}</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">COOLING FAN STATUS</td><td>SHOULD NOT BE DIRTY</td><td>VISUALLY</td>
+                        <script>for(let d=0;d<7;d++){ document.write(`<td><div class="tick-group">`); for(let s=0;s<3;s++) document.write(`<div class="tick-cell" onclick="cycleTick(this)" id="p8_inday_cool_${d}_${s}">-</div>`); document.write(`</div></td>`);}</script>
+                    </tr>
+                    <tr class="bg-gray">
+                        <td colspan="4" style="text-align:left; font-weight:bold;">Operator Sign.</td>
+                        <script>for(let d=0;d<7;d++) document.write(`<td><input type="text" id="p8_op_sign_${d}"></td>`);</script>
+                    </tr>
+                    <tr class="bg-gray">
+                        <td colspan="4" style="text-align:left; font-weight:bold;">QA Sign.</td>
+                        <script>for(let d=0;d<7;d++) document.write(`<td><input type="text" id="p8_qa_sign_${d}"></td>`);</script>
+                    </tr>
+                    <tr class="bg-blue"><td colspan="11">FOR MACHINE MAINTENANCE</td></tr>
+                    <tr>
+                        <td rowspan="10" class="side-label-rot">WEEKLY</td>
+                        <td style="text-align:left;">CLEANING STATS OF MACHINE</td><td>NO STAINS OR SOLDER BALLS</td><td>VISUALLY</td>
+                        <script>for(let d=0;d<7;d++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p8_weekly_clean_${d}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">OILING &amp; GREASING</td><td>WITH OIL &amp; GREASE</td><td>MANUALLY</td>
+                        <script>for(let d=0;d<7;d++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p8_weekly_oil_${d}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">SPACE BETWEEN SOLDER POT &amp; HANGER</td><td>8 – 10MM FROM HANGER</td><td>BY EQUIPMENT</td>
+                        <script>for(let d=0;d<7;d++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p8_weekly_pot_${d}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">FLUX FOAMING TUBE CLEANING</td><td>USING CLEANING SOLVENT</td><td>MANUALLY</td>
+                        <script>for(let d=0;d<7;d++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p8_weekly_tube_${d}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">CHECK FLUX SENSOR</td><td>FREE MOVEMENT</td><td>VISUALLY</td>
+                        <script>for(let d=0;d<7;d++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p8_weekly_sensor_${d}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">CLEANING FLUX CONTROLLER PUMP</td><td>CLEANING PUMP &amp; FOAM TUBE</td><td>AUTO</td>
+                        <script>for(let d=0;d<7;d++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p8_weekly_pump_${d}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">HANGER CLEANING STATUS</td><td>USING CLEANING SOLVENT</td><td>AUTO</td>
+                        <script>for(let d=0;d<7;d++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p8_weekly_hanger_${d}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">FINGER CLEANING</td><td>USING CLEANING SOLVENT</td><td>AUTO</td>
+                        <script>for(let d=0;d<7;d++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p8_weekly_finger_${d}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">TEMPERATURE PROFILE</td><td>USING PROFILER (Twice a day)</td><td>PROFILER</td>
+                        <script>for(let d=0;d<7;d++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p8_weekly_profile_${d}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">CONVEYER LABEL</td><td>VISUAL</td><td>VISUALLY</td>
+                        <script>for(let d=0;d<7;d++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p8_weekly_label_${d}">-</div></td>`);</script>
+                    </tr>
+                    <tr class="bg-blue"><td colspan="11">MAJOR MAINTENANCE</td></tr>
+                    <tr class="bg-blue">
+                        <td style="width:25%">MAJOR MAINTENANCE</td><td style="width:25%">CHANGE OF DATE</td><td style="width:25%">NEXT CHANGE DATE</td><td style="width:25%">RESULT</td>
+                        <script>for(let d=1;d<=7;d++) document.write(`<td>DAY ${d}</td>`);</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">FLUX CHANGE</td>
+                        <td><input type="text" id="p8_major_flux_date"></td>
+                        <td><input type="text" id="p8_major_flux_next"></td>
+                        <script>for(let d=0;d<8;d++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p8_major_flux_${d}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">DIPPING OF FOAMING TUBE</td>
+                        <td><input type="text" id="p8_major_dip_date"></td>
+                        <td><input type="text" id="p8_major_dip_next"></td>
+                        <script>for(let d=0;d<8;d++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p8_major_dip_${d}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">SOLDER CHANGE</td>
+                        <td><input type="text" id="p8_major_solder_date"></td>
+                        <td><input type="text" id="p8_major_solder_next"></td>
+                        <script>for(let d=0;d<8;d++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p8_major_solder_${d}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">OTHER CHANGES</td>
+                        <td><input type="text" id="p8_major_other_date"></td>
+                        <td><input type="text" id="p8_major_other_next"></td>
+                        <script>for(let d=0;d<8;d++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p8_major_other_${d}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left;">SOLDER ANALYSIS</td>
+                        <td><input type="text" id="p8_major_analysis_date"></td>
+                        <td><input type="text" id="p8_major_analysis_next"></td>
+                        <script>for(let d=0;d<8;d++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p8_major_analysis_${d}">-</div></td>`);</script>
+                    </tr>
+                    <tr class="bg-gray">
+                        <td colspan="4" style="text-align:left; font-weight:bold;">Checked By Line in / QA in</td>
+                        <script>for(let d=0;d<7;d++) document.write(`<td><input type="text" id="p8_line_qa_${d}"></td>`);</script>
+                    </tr>
+                    <tr class="bg-gray">
+                        <td colspan="4" style="text-align:left; font-weight:bold;">Checked By Prod. HoD / QA HoD</td>
+                        <script>for(let d=0;d<7;d++) document.write(`<td><input type="text" id="p8_hod_qa_${d}"></td>`);</script>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="footer-note" style="margin-top:8px;">Note : ✔ = OK / ✘ = NOT OK. Six‑time: 6 ticks/day; In‑a‑day: 3 ticks/day; Weekly: 1 tick/day; Major maintenance: daily result tick.</div>
+    </div>
+</div>
+
+<!-- PAGE 9 (MAINTENANCE) - From 09wsm.pdf -->
+<div id="page-9" class="page-wrapper">
+    <div class="page-container">
+        <table style="border-bottom:2px solid #000;">
+            <tr>
+                <td style="width:20%; border-right:2px solid #000; padding:8px;"><div style="color:#E65100; font-size:24px; font-weight:bold;"><img src="public/ILJIN-Electronics-Logo (1).png" alt="ILJIN-Electronics-Logo" height="40px" width="100px"></div></td>
+                <td style="width:50%;" class="main-title" style="font-size:14px;">SOLDERING MACHINE MAINTAINANCE SHEET</td>
+                <td style="width:30%; text-align:left; font-size:7px;">Doc No: 01-PRD40-MI-F-38<br>Issued No/Date: 01/08.03.2025<br>Rev No/Date: 01/05.07.2025</td>
+            </tr>
+        </table>
+        <table style="margin-top:4px;">
+            <tr>
+                <td style="text-align:left; width:40%;">Machine Equipment Name : <strong>Wave Soldering Machine</strong></td>
+                <td style="text-align:left; width:20%;">Line : <input type="text" id="p9-line" style="width:60%; border-bottom:1px solid #000;"></td>
+                <td style="text-align:left; width:40%;">Month / Year : <input type="text" id="p9-monthyear" style="width:60%; border-bottom:1px solid #000;"></td>
+            </tr>
+        </table>
+        <div style="overflow-x:auto; margin-top:2px;">
+            <table style="min-width:1200px;">
+                <thead>
+                    <tr class="bg-blue">
+                        <th style="width:30px;">S.No.</th>
+                        <th style="width:100px;">Check Part</th>
+                        <th style="width:160px;">Check Item</th>
+                        <th style="width:80px;">Freq.</th>
+                        <script>for(let i=1;i<=31;i++) document.write(`<th style="width:22px;">${i}</th>`);</script>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>1</td>
+                        <td>Cleaning and Oiling</td>
+                        <td style="text-align:left; padding-left:3px; font-size:8px;">In Put conveyor, Main conveyor &amp; out put conveyor</td>
+                        <td>Weekly</td>
+                        <script>for(let i=1;i<=31;i++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p9_r1_${i}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td>2</td>
+                        <td>Cooling Fan</td>
+                        <td style="text-align:left; padding-left:3px; font-size:8px;">Working &amp; Cleaning</td>
+                        <td>Daily</td>
+                        <script>for(let i=1;i<=31;i++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p9_r2_${i}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td rowspan="2">3</td>
+                        <td rowspan="2">Cleaning by IPA</td>
+                        <td style="text-align:left; padding-left:3px; font-size:8px;">Flux Pot &amp; I.P.A. Motor Bath</td>
+                        <td>Weekly</td>
+                        <script>for(let i=1;i<=31;i++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p9_r3a_${i}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left; padding-left:3px; font-size:8px;">M/C Inside Out side &amp; drop component check</td>
+                        <td>Daily</td>
+                        <script>for(let i=1;i<=31;i++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p9_r3b_${i}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td>4</td>
+                        <td>Cleaning and dross removal</td>
+                        <td style="text-align:left; padding-left:3px; font-size:8px;">Solder Bath and Net Clean (1st &amp; 2nd wave Nozzle Cleaning)</td>
+                        <td>Weekly</td>
+                        <script>for(let i=1;i<=31;i++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p9_r4_${i}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td>5</td>
+                        <td>Space between solder pot and hanger</td>
+                        <td style="text-align:left; padding-left:3px; font-size:8px;">(8-10mm) From Hanger</td>
+                        <td style="font-size:7px;">Daily (Before start prod.)</td>
+                        <script>for(let i=1;i<=31;i++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p9_r5_${i}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td>6</td>
+                        <td>Hanger cleaning status</td>
+                        <td style="text-align:left; padding-left:3px; font-size:8px;">Using cleaning solvent</td>
+                        <td style="font-size:7px;">2 times in week</td>
+                        <script>for(let i=1;i<=31;i++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p9_r6_${i}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td>7</td>
+                        <td>Flux Foaming &amp; Tube Cleaning</td>
+                        <td style="text-align:left; padding-left:3px; font-size:8px;">Using cleaning solvent</td>
+                        <td>Weekly</td>
+                        <script>for(let i=1;i<=31;i++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p9_r7_${i}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td>8</td>
+                        <td>Machine Exhaust</td>
+                        <td style="text-align:left; padding-left:3px; font-size:8px;">Should be in proper working condition</td>
+                        <td>Daily</td>
+                        <script>for(let i=1;i<=31;i++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p9_r8_${i}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td>9</td>
+                        <td>Sensor</td>
+                        <td style="text-align:left; padding-left:3px; font-size:8px;">Should be clean</td>
+                        <td>Monthly</td>
+                        <script>for(let i=1;i<=31;i++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p9_r9_${i}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td>10</td>
+                        <td>PCB Fingure supporter</td>
+                        <td style="text-align:left; padding-left:3px; font-size:8px;">Should be in good condition</td>
+                        <td>Monthly</td>
+                        <script>for(let i=1;i<=31;i++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p9_r10_${i}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td rowspan="2">11</td>
+                        <td rowspan="2">Air Cutter</td>
+                        <td style="text-align:left; padding-left:3px; font-size:8px;">Should be clean</td>
+                        <td>1st Half</td>
+                        <script>for(let i=1;i<=31;i++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p9_r11a_${i}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td style="text-align:left; padding-left:3px; font-size:8px;">Should be clean</td>
+                        <td>2nd Half</td>
+                        <script>for(let i=1;i<=31;i++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p9_r11b_${i}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td>12</td>
+                        <td colspan="2" style="text-align:left; padding-left:3px;">Flux Change</td>
+                        <td>Weekly</td>
+                        <script>for(let i=1;i<=31;i++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p9_r12_${i}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td>13</td>
+                        <td colspan="2" style="text-align:left; padding-left:3px;">Whole solder change</td>
+                        <td>Yearly</td>
+                        <script>for(let i=1;i<=31;i++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p9_r13_${i}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td>14</td>
+                        <td colspan="2" style="text-align:left; padding-left:3px;">Flux foaming tube change</td>
+                        <td>Monthly</td>
+                        <script>for(let i=1;i<=31;i++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p9_r14_${i}">-</div></td>`);</script>
+                    </tr>
+                    <tr>
+                        <td>15</td>
+                        <td colspan="2" style="text-align:left; padding-left:3px;">Lamp Status</td>
+                        <td style="font-size:7px;">Daily (Before start prod.)</td>
+                        <script>for(let i=1;i<=31;i++) document.write(`<td><div class="tick-cell" onclick="cycleTick(this)" id="p9_r15_${i}">-</div></td>`);</script>
+                    </tr>
+                    <tr class="bg-gray">
+                        <td colspan="4" style="text-align:left; font-weight:bold; padding-left:5px;">Prepared By: <input type="text" id="p9-prepby" style="width:120px; border-bottom:1px solid #000;"></td>
+                        <script>for(let i=1;i<=31;i++) document.write(`<td></td>`);</script>
+                    </tr>
+                    <tr class="bg-gray">
+                        <td colspan="4" style="text-align:left; font-weight:bold; padding-left:5px;">Checked By: <input type="text" id="p9-checkby" style="width:120px; border-bottom:1px solid #000;"> &nbsp;&nbsp; Approved By: <input type="text" id="p9-approveby" style="width:120px; border-bottom:1px solid #000;"></td>
+                        <script>for(let i=1;i<=31;i++) document.write(`<td></td>`);</script>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="footer-note" style="margin-top:8px;">Note : ✔ = OK / ✘ = NOT OK</div>
+    </div>
+</div>
+
+<!-- PAGE 10 (PREHEATER FR1) - From 10wsm.pdf -->
+<div id="page-10" class="page-wrapper">
+    <div class="page-container preheater-container">
+        <div style="font-weight:bold;display:flex;justify-content:space-between;border-bottom:2px solid #000;margin-bottom:5px;">
+            <div><span style="font-size:22px;font-weight:900;color:#E65100;"><img src="public/ILJIN-Electronics-Logo (1).png" alt="ILJIN-Electronics-Logo" height="40px" width="100px"></span></div>
+            <div style="font-size:14px;font-weight:bold;">Wave Soldering preheater Temp.Check Sheet (CTP) -FR1</div>
+            <div style="font-size:8px;text-align:right;">Doc No: 01-PRD40-MI-F-41A<br>Issue No./ Date: 01/ 08.03.2025<br>Rev No./Date: 01/ 05.07.2025</div>
+        </div>
+        <table>
+            <tr>
+                <td style="width:25%">AREA: <input type="text" id="fr1_area" placeholder="MI"></td>
+                <td style="width:35%">Month: <input type="text" id="fr1_month"></td>
+                <td>LINE: <input type="text" id="fr1_line"></td>
+            </tr>
+            <tr class="bg-blue"><td>MI</td><td>CTP Item</td><td>Spec.</td><td>How to Check</td><td>Frequency</td><td>Remarks</td></tr>
+            <tr>
+                <td><input type="text" id="fr1_mi_val"></td>
+                <td>Wave soldering</td><td>(100 ~ 120°C) FR 1</td><td>Laser Gun</td><td>Every 2 Hours</td>
+                <td><input type="text" id="fr1_remarks"></td>
+            </tr>
+        </table>
+        <div style="overflow-x:auto;">
+            <table style="min-width:1200px;">
+                <tr class="bg-blue">
+                    <td rowspan="10" style="width:40px; vertical-align:middle; writing-mode:vertical-rl; transform:rotate(180deg); background:#c5d9f1; font-weight:bold;">TIME</td>
+                    <td style="width:60px;">DATE</td>
+                    <script>for(let i=1;i<=31;i++) document.write(`<td style="width:45px;">${i}</td>`);</script>
+                </tr>
+                <tr><td class="bg-blue">X1</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.1" class="fr1-cell" data-col="${i}" id="fr1_X1_${i}"></td>`);</script></tr>
+                <tr><td class="bg-blue">X2</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.1" class="fr1-cell" data-col="${i}" id="fr1_X2_${i}"></td>`);</script></tr>
+                <tr><td class="bg-blue">X3</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.1" class="fr1-cell" data-col="${i}" id="fr1_X3_${i}"></td>`);</script></tr>
+                <tr><td class="bg-blue">X4</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.1" class="fr1-cell" data-col="${i}" id="fr1_X4_${i}"></td>`);</script></tr>
+                <tr><td class="bg-blue">X5</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.1" class="fr1-cell" data-col="${i}" id="fr1_X5_${i}"></td>`);</script></tr>
+                <tr><td class="bg-blue">X6</td><script>for(let i=1;i<=31;i++) document.write(`<td><input type="number" step="0.1" class="fr1-cell" data-col="${i}" id="fr1_X6_${i}"></td>`);</script></tr>
+                <tr class="bg-gray"><td>TOTAL X</td><script>for(let i=1;i<=31;i++) document.write(`<td id="fr1_total_${i}">-</td>`);</script></tr>
+                <tr class="bg-gray" style="color:#0000FF;"><td>Average X-</td><script>for(let i=1;i<=31;i++) document.write(`<td id="fr1_avg_${i}">-</td>`);</script></tr>
+                <tr class="bg-gray"><td>Range R</td><script>for(let i=1;i<=31;i++) document.write(`<td id="fr1_range_${i}">-</td>`);</script></tr>
+            </table>
+        </div>
+        <!-- X-Chart for FR1 with y-axis 100-120 -->
+        <div class="flex-row" style="margin-top:10px;">
+            <div class="graph-label-container">
+                <div>UCL<br><span style="font-size:7px;">120</span></div>
+                <div style="font-size:11px;">X-Chart</div>
+                <div>LCL<br><span style="font-size:7px;">100</span></div>
+            </div>
+            <div class="graph-container" id="fr1XChart" style="height:150px;">
+                <div class="y-axis-abs">
+                    <span>120</span><span>118</span><span>116</span><span>114</span><span>112</span><span>110</span><span>108</span><span>106</span><span>104</span><span>102</span><span>100</span>
+                </div>
+                <div class="graph-grid"></div>
+                <canvas id="fr1CanvasX" style="width:100%;height:100%;"></canvas>
+            </div>
+        </div>
+        <!-- R-Chart for FR1 -->
+        <div class="flex-row">
+            <div class="graph-label-container">
+                <div>UCL<br><span style="font-size:7px;">9.5</span></div>
+                <div style="font-size:11px;">R-Chart</div>
+                <div>LCL<br><span style="font-size:7px;">0.0</span></div>
+            </div>
+            <div class="graph-container" id="fr1RChart" style="height:120px;">
+                <div class="y-axis-abs">
+                    <span>9.5</span><span>8.5</span><span>7.5</span><span>6.5</span><span>5.5</span><span>4.5</span><span>3.5</span><span>2.5</span><span>1.5</span><span>0.5</span><span>0.0</span>
+                </div>
+                <div class="graph-grid"></div>
+                <canvas id="fr1CanvasR" style="width:100%;height:100%;"></canvas>
+            </div>
+        </div>
+        <table>
+            <tr>
+                <td class="bg-blue" style="width:150px;">Sign. Of Supervisor</td>
+                <script>for(let i=1;i<=31;i++) document.write('<td style="height:20px;"></td>');</script>
+            </tr>
+            <tr>
+                <td class="bg-blue">QA VERIFIED BY</td>
+                <script>for(let i=1;i<=31;i++) document.write('<td style="height:20px;"></td>');</script>
+            </tr>
+        </table>
+    </div>
+</div>
+
+<script>
+// ==================== CONSTANTS ====================
+const STORAGE_KEY = 'iljin_full_production_data_v3';
+const TOTAL_PAGES = 10;
+let currentPage = 1;
+let autoSlideInterval = null;
+let autoSlideActive = false;
+
+// ==================== PAGE SWITCH ====================
+function switchPage(pageId) {
+    document.querySelectorAll('.page-wrapper').forEach(p => p.classList.remove('active-page'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('page-' + pageId).classList.add('active-page');
+    const btn = document.getElementById('btn-' + pageId);
+    if (btn) btn.classList.add('active');
+    currentPage = pageId;
+    if (pageId === 3) setTimeout(() => drawCoolingCharts(), 100);
+    if (pageId === 4) setTimeout(() => drawPreheaterCharts(), 100);
+    if (pageId === 5) setTimeout(() => drawFluxCharts(), 100);
+    if (pageId === 6) setTimeout(() => drawSolderCharts(), 100);
+    if (pageId === 10) setTimeout(() => drawFR1Charts(), 100);
+}
+
+// ==================== AUTO-SLIDE WITH FULLSCREEN ====================
+function toggleAutoSlide() {
+    const btn = document.getElementById('autoSlideBtn');
+    if (autoSlideActive) {
+        clearInterval(autoSlideInterval);
+        autoSlideInterval = null;
+        autoSlideActive = false;
+        btn.innerHTML = '⏵ AUTO-SLIDE (5s)';
+        btn.style.background = '#ff9800';
+        if (document.fullscreenElement) document.exitFullscreen();
+        document.body.classList.remove('fullscreen-slide');
+    } else {
+        autoSlideActive = true;
+        btn.innerHTML = '⏸ STOP SLIDE';
+        btn.style.background = '#f44336';
+        document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+        document.body.classList.add('fullscreen-slide');
+        autoSlideInterval = setInterval(() => {
+            saveData();
+            const next = (currentPage % TOTAL_PAGES) + 1;
+            switchPage(next);
+        }, 5000);
+    }
+}
+
+document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && autoSlideActive) {
+        toggleAutoSlide();
+    }
+});
+
+// ==================== SAVE DATA ====================
+function saveData(silent) {
+    const data = {};
+    document.querySelectorAll('input').forEach(inp => {
+        if (inp.id) data['inp_' + inp.id] = inp.value;
+    });
+    document.querySelectorAll('.tick-box[data-id]').forEach(el => {
+        data['tick_' + el.dataset.id] = { t: el.innerText, c: el.style.color };
+    });
+    document.querySelectorAll('.tick-cell[id]').forEach(el => {
+        data['tcell_' + el.id] = { t: el.innerText, c: el.style.color };
+    });
+    document.querySelectorAll('.tick-cell[data-id]').forEach(el => {
+        data['tcell_did_' + el.dataset.id] = { t: el.innerText, c: el.style.color };
+    });
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        if (!silent) {
+            const st = document.getElementById('status');
+            st.innerText = '✓ Saved!';
+            setTimeout(() => st.innerText = '', 1500);
+        }
+    } catch(e) {
+        console.warn('Save failed:', e);
+    }
+}
+
+// ==================== LOAD DATA ====================
+function loadSavedData() {
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch(e) { return; }
+    if (!saved) return;
+
+    Object.keys(saved).forEach(k => {
+        const v = saved[k];
+        if (k.startsWith('inp_')) {
+            const el = document.getElementById(k.slice(4));
+            if (el && el.tagName === 'INPUT') el.value = v;
+        } else if (k.startsWith('tick_')) {
+            const el = document.querySelector(`.tick-box[data-id="${k.slice(5)}"]`);
+            if (el && v && v.t) { el.innerText = v.t; el.style.color = v.c; }
+        } else if (k.startsWith('tcell_did_')) {
+            const el = document.querySelector(`.tick-cell[data-id="${k.slice(10)}"]`);
+            if (el && v && v.t) { el.innerText = v.t; el.style.color = v.c; }
+        } else if (k.startsWith('tcell_')) {
+            const el = document.getElementById(k.slice(6));
+            if (el && el.classList.contains('tick-cell') && v && v.t) {
+                el.innerText = v.t; el.style.color = v.c;
+            }
+        }
+    });
+
+    recalcPage3();
+    recalcPreheater();
+    recalcFlux();
+    recalcSolderTemp();
+    recalcFR1();
+}
+
+// ==================== CLEAR ALL DATA ====================
+function clearAllData() {
+    if (!confirm('Are you want Clear all checksheet data!')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    document.querySelectorAll('input').forEach(inp => inp.value = '');
+    document.querySelectorAll('.tick-box, .tick-cell').forEach(el => {
+        el.innerText = '-'; el.style.color = 'black';
+    });
+    for (let i = 1; i <= 31; i++) {
+        ['t-','a-','r-','ph_total_','ph_avg_','ph_range_','p5-tot-','p5-avg-','p5-rng-','solder_total_','solder_avg_','solder_rng_','fr1_total_','fr1_avg_','fr1_range_'].forEach(pfx => {
+            const el = document.getElementById(pfx + i);
+            if (el) el.innerText = pfx.startsWith('ph_') || pfx.startsWith('fr1_') ? '-' : '';
+        });
+    }
+    drawCoolingCharts(); drawPreheaterCharts(); drawFluxCharts(); drawSolderCharts(); drawFR1Charts();
+    const st = document.getElementById('status');
+    st.innerText = '🗑 Data Cleared!';
+    setTimeout(() => st.innerText = '', 2000);
+}
+
+document.addEventListener('input', () => saveData(true));
+
+// ==================== RECALCULATIONS ====================
+function recalcPage3() {
+    for (let col = 1; col <= 31; col++) {
+        const vals = [];
+        for (const row of ['x1','x2','x3','x4','x5','x6']) {
+            const v = parseFloat(document.getElementById(`${row}-${col}`)?.value);
+            if (!isNaN(v)) vals.push(v);
+        }
+        const tEl = document.getElementById(`t-${col}`);
+        const aEl = document.getElementById(`a-${col}`);
+        const rEl = document.getElementById(`r-${col}`);
+        if (vals.length) {
+            const sum = vals.reduce((a,b)=>a+b,0), avg=sum/vals.length, range=Math.max(...vals)-Math.min(...vals);
+            if(tEl) tEl.innerText = sum.toFixed(1);
+            if(aEl) aEl.innerText = avg.toFixed(1);
+            if(rEl) rEl.innerText = range.toFixed(1);
+        } else {
+            if(tEl) tEl.innerText=''; if(aEl) aEl.innerText=''; if(rEl) rEl.innerText='';
+        }
+    }
+    drawCoolingCharts();
+}
+
+function recalcPreheater() {
+    for (let col = 1; col <= 31; col++) {
+        let sum=0, vals=[];
+        for (const r of ['X1','X2','X3','X4','X5','X6']) {
+            const el = document.getElementById(`ph_${r}_${col}`);
+            if(el){ const v=parseFloat(el.value); if(!isNaN(v)){ sum+=v; vals.push(v); } }
+        }
+        if (vals.length) {
+            const avg=sum/vals.length, range=Math.max(...vals)-Math.min(...vals);
+            const tEl=document.getElementById(`ph_total_${col}`);
+            const aEl=document.getElementById(`ph_avg_${col}`);
+            const rEl=document.getElementById(`ph_range_${col}`);
+            if(tEl) tEl.innerText=sum.toFixed(1);
+            if(aEl) aEl.innerText=avg.toFixed(1);
+            if(rEl) rEl.innerText=range.toFixed(1);
+        }
+    }
+    drawPreheaterCharts();
+}
+
+function recalcFlux() {
+    for (let col = 1; col <= 31; col++) {
+        let sum=0, vals=[];
+        for (const r of ['X1','X2','X3','X4','X5','X6']) {
+            const el = document.getElementById(`flux_${r}_${col}`);
+            if(el){ const v=parseFloat(el.value); if(!isNaN(v)){ sum+=v; vals.push(v); } }
+        }
+        if (vals.length) {
+            const avg=sum/vals.length, range=Math.max(...vals)-Math.min(...vals);
+            const tEl=document.getElementById(`p5-tot-${col}`);
+            const aEl=document.getElementById(`p5-avg-${col}`);
+            const rEl=document.getElementById(`p5-rng-${col}`);
+            if(tEl) tEl.innerText=sum.toFixed(3);
+            if(aEl) aEl.innerText=avg.toFixed(3);
+            if(rEl) rEl.innerText=range.toFixed(3);
+        }
+    }
+    drawFluxCharts();
+}
+
+function recalcSolderTemp() {
+    for (let col = 1; col <= 31; col++) {
+        let sum=0, vals=[];
+        for (const r of ['X1','X2','X3','X4','X5','X6']) {
+            const el = document.getElementById(`solder_val_${r}_${col}`);
+            if(el){ const v=parseFloat(el.value); if(!isNaN(v)){ sum+=v; vals.push(v); } }
+        }
+        if (vals.length) {
+            const avg=sum/vals.length, range=Math.max(...vals)-Math.min(...vals);
+            const tEl=document.getElementById(`solder_total_${col}`);
+            const aEl=document.getElementById(`solder_avg_${col}`);
+            const rEl=document.getElementById(`solder_rng_${col}`);
+            if(tEl) tEl.innerText=sum.toFixed(1);
+            if(aEl) aEl.innerText=avg.toFixed(1);
+            if(rEl) rEl.innerText=range.toFixed(1);
+        }
+    }
+    drawSolderCharts();
+}
+
+function recalcFR1() {
+    for (let col = 1; col <= 31; col++) {
+        let sum=0, vals=[];
+        for (const r of ['X1','X2','X3','X4','X5','X6']) {
+            const el = document.getElementById(`fr1_${r}_${col}`);
+            if(el){ const v=parseFloat(el.value); if(!isNaN(v)){ sum+=v; vals.push(v); } }
+        }
+        if (vals.length) {
+            const avg=sum/vals.length, range=Math.max(...vals)-Math.min(...vals);
+            const tEl=document.getElementById(`fr1_total_${col}`);
+            const aEl=document.getElementById(`fr1_avg_${col}`);
+            const rEl=document.getElementById(`fr1_range_${col}`);
+            if(tEl) tEl.innerText=sum.toFixed(1);
+            if(aEl) aEl.innerText=avg.toFixed(1);
+            if(rEl) rEl.innerText=range.toFixed(1);
+        }
+    }
+    drawFR1Charts();
+}
+
+// ==================== DRAW CHARTS ====================
+function drawGenericChart(canvasId, dataValues, yMin, yMax) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const parent = canvas.parentElement;
+    const w = Math.max(parent.clientWidth - 47, 200);
+    const h = Math.max(parent.clientHeight, 80);
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    const step = w / 30;
+    ctx.strokeStyle = '#eee'; ctx.lineWidth = 0.5;
+    for (let i = 0; i <= 30; i++) {
+        ctx.beginPath(); ctx.moveTo(i*step, 0); ctx.lineTo(i*step, h); ctx.stroke();
+    }
+    ctx.setLineDash([5,5]); ctx.strokeStyle = '#888'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(w,0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,h); ctx.lineTo(w,h); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.strokeStyle = '#d32f2f'; ctx.lineWidth = 1.8;
+    let first = true;
+    for (let i = 0; i <= 30; i++) {
+        const val = dataValues[i];
+        if (val !== undefined && !isNaN(val)) {
+            let y = h - ((val - yMin) / (yMax - yMin)) * h;
+            y = Math.min(Math.max(y, 0), h);
+            const x = i * step;
+            if (first) { ctx.moveTo(x, y); first = false; } else { ctx.lineTo(x, y); }
+            ctx.fillStyle = '#d32f2f';
+            ctx.fillRect(x-2, y-2, 4, 4);
+        } else { ctx.stroke(); ctx.beginPath(); first = true; }
+    }
+    ctx.stroke();
+}
+
+function drawCanvasChart(canvasEl, dataValues, yMin, yMax) {
+    if (!canvasEl) return;
+    const parent = canvasEl.parentElement;
+    const w = Math.max(parent.clientWidth - 60, 200);
+    const h = Math.max(parent.clientHeight, 80);
+    canvasEl.width = w; canvasEl.height = h;
+    const ctx = canvasEl.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    const step = w / 30;
+    ctx.strokeStyle = '#ddd'; ctx.lineWidth = 0.5;
+    for (let i = 0; i <= 30; i++) {
+        ctx.beginPath(); ctx.moveTo(i*step, 0); ctx.lineTo(i*step, h); ctx.stroke();
+    }
+    ctx.setLineDash([5,5]); ctx.strokeStyle = '#999'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(w,0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,h); ctx.lineTo(w,h); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.strokeStyle = '#1565c0'; ctx.lineWidth = 2;
+    let first = true;
+    for (let i = 0; i <= 30; i++) {
+        const val = dataValues[i];
+        if (val !== undefined && !isNaN(val)) {
+            let y = h - ((val - yMin) / (yMax - yMin)) * h;
+            y = Math.min(Math.max(y, 0), h);
+            const x = i * step;
+            if (first) { ctx.moveTo(x, y); first = false; } else { ctx.lineTo(x, y); }
+            ctx.fillStyle = '#1565c0';
+            ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.strokeStyle = '#1565c0'; ctx.lineWidth = 2;
+        } else { ctx.stroke(); ctx.beginPath(); first = true; }
+    }
+    ctx.stroke();
+}
+
+function drawCoolingCharts() {
+    const avgVals=[], rangeVals=[];
+    for(let i=1;i<=31;i++){
+        const a=document.getElementById(`a-${i}`), r=document.getElementById(`r-${i}`);
+        avgVals.push(a?parseFloat(a.innerText):NaN);
+        rangeVals.push(r?parseFloat(r.innerText):NaN);
+    }
+    drawGenericChart('canvasX',avgVals,40,60);
+    drawGenericChart('canvasR',rangeVals,0,10);
+}
+
+function drawPreheaterCharts() {
+    const avgVals=[], rangeVals=[];
+    for(let i=1;i<=31;i++){
+        const a=document.getElementById(`ph_avg_${i}`), r=document.getElementById(`ph_range_${i}`);
+        avgVals.push(a?parseFloat(a.innerText):NaN);
+        rangeVals.push(r?parseFloat(r.innerText):NaN);
+    }
+    drawGenericChart('phCanvasX',avgVals,120,130);
+    drawGenericChart('phCanvasR',rangeVals,0,10);
+}
+
+function drawFluxCharts() {
+    const avgVals=[], rangeVals=[];
+    for(let i=1;i<=31;i++){
+        const a=document.getElementById(`p5-avg-${i}`), r=document.getElementById(`p5-rng-${i}`);
+        avgVals.push(a?parseFloat(a.innerText):NaN);
+        rangeVals.push(r?parseFloat(r.innerText):NaN);
+    }
+    drawGenericChart('canvasP5X',avgVals,0.820,0.826);
+    drawGenericChart('canvasP5R',rangeVals,0,0.006);
+}
+
+function drawSolderCharts() {
+    const avgVals=[], rangeVals=[];
+    for(let i=1;i<=31;i++){
+        const a=document.getElementById(`solder_avg_${i}`), r=document.getElementById(`solder_rng_${i}`);
+        avgVals.push(a?parseFloat(a.innerText):NaN);
+        rangeVals.push(r?parseFloat(r.innerText):NaN);
+    }
+    drawGenericChart('solderCanvasX',avgVals,257,263);
+    drawGenericChart('solderCanvasR',rangeVals,0,6);
+}
+
+function drawFR1Charts() {
+    const avgVals=[], rangeVals=[];
+    for(let i=1;i<=31;i++){
+        const a=document.getElementById(`fr1_avg_${i}`), r=document.getElementById(`fr1_range_${i}`);
+        avgVals.push(a?parseFloat(a.innerText):NaN);
+        rangeVals.push(r?parseFloat(r.innerText):NaN);
+    }
+    const cX = document.getElementById('fr1CanvasX');
+    const cR = document.getElementById('fr1CanvasR');
+    drawCanvasChart(cX, avgVals, 100, 120);
+    drawCanvasChart(cR, rangeVals, 0, 9.5);
+}
+
+// ==================== PAGE 2 RENDER ====================
+const paramSpecs=[
+    {data:["1.80","6.0","263","","130","0.826"]},
+    {data:["","","","","",""]},
+    {data:["1.60","5.3","261","","125","0.825"]},
+    {data:["","","","","",""]},
+    {data:["1.40","4.6","260","120","120","0.823"]},
+    {data:["","","","","",""]},
+    {data:["1.20","3.9","258","115","120",""]},
+    {data:["","","","","",""]},
+    {data:["1.00","3.2","256","104","","0.821"]},
+    {data:["","","","","",""]},
+    {data:["0.80","2.5","254","100","","0.820"]}
+];
+const checkPoints=[
+    ["1","Air pressure","2~3 Kg/cm2"],["2","Bubble Dia","< 2.0 mm"],["3","Flux wave height","1/2 PCB"],
+    ["4","Flux Level in pot","20+/-5mm"],["5","Flux wave condition","flat wave"],
+    ["6","Cleaning of fingers","Should be working"],["7","Condition of fingers","Working"],
+    ["8","chip wave height","up to pcb top side"],["9","solder wave height","1/2 of pcba thickness"],
+    ["10","Solder level in bath","15 +/- 5mm"],["11","Solder wave flatness","should be flat wave"],
+    ["12","Chip wave cleaning","no hole block"],["13","Solder dross removal","every 01 hrs."],
+    ["14","Machine Cleaning","every 01 hrs."],["15","Solder balls on PCB","No solder balls on pcb"],
+    ["16","Cooling arrangement","After temp 40 ~60 degree"]
+];
+
+function renderPage2Tables() {
+    const pb = document.getElementById('param-body');
+    if (pb) {
+        pb.innerHTML = "";
+        paramSpecs.forEach((r, ri) => {
+            let row = `<tr>${r.data.map(d=>`<td>${d}</td>`).join('')}`;
+            for (let i = 0; i < 11; i++) {
+                row += `<td><div class="sub-col-container">${['S','D','T','t','g'].map(id=>`<div class="tick-box" data-id="p-${ri}-t-${i}-${id}" onclick="cycleTick(this)">-</div>`).join('')}</div></td>`;
+            }
+            pb.innerHTML += row + '</tr>';
+        });
+    }
+    const cb = document.getElementById('checklist-body');
+    if (cb) {
+        cb.innerHTML = "";
+        checkPoints.forEach((c, ri) => {
+            let row = `<tr><td>${c[0]}</td><td style="text-align:left;">${c[1]}</td><td style="text-align:left;">${c[2]}</td><td><input type="text" id="c-avg-${ri}"></td>`;
+            for (let i = 0; i < 11; i++) row += `<td><input type="text" id="c-${ri}-t-${i}"></td>`;
+            cb.innerHTML += row + '</tr>';
+        });
+    }
+    const msb = document.getElementById('machine-setting-body');
+    if (msb) {
+        msb.innerHTML = "";
+        const ctls = ["Pre Heater Zone -1","Pre Heater Zone -2","Pre Heater Zone -3","Solder Bath Zone -2","Conveyor Speed","Done By :"];
+        const mt = ["08:30AM","10:30AM","12:30PM","14:30PM","16:30PM","18:30PM","20:30PM","22:30PM"];
+        ctls.forEach((c, i) => {
+            let row = `<tr><td style="text-align:left;">${c}</td><td><input type="text" id="mc-avg-${i}"></td>`;
+            mt.forEach((_, ti) => row += `<td><input type="text" id="mc-${i}-t-${ti}"></td>`);
+            msb.innerHTML += row + '</tr>';
+        });
+    }
+}
+
+// ==================== TICK CYCLE ====================
+window.cycleTick = function(el) {
+    const s=["-","✓","✘"], c=["black","green","red"];
+    const i = (s.indexOf(el.innerText) + 1) % 3;
+    el.innerText = s[i]; el.style.color = c[i];
+    saveData(true);
+};
+
+// ==================== ON LOAD ====================
+window.onload = () => {
+    renderPage2Tables();
+
+    document.querySelectorAll('#page-3 .cooling-input').forEach(inp => inp.addEventListener('input', recalcPage3));
+    document.querySelectorAll('.ph-cell').forEach(inp => inp.addEventListener('input', recalcPreheater));
+    document.querySelectorAll('.flux-cell').forEach(inp => inp.addEventListener('input', recalcFlux));
+    document.querySelectorAll('.solder-calc-input').forEach(inp => inp.addEventListener('input', recalcSolderTemp));
+    document.querySelectorAll('.fr1-cell').forEach(inp => inp.addEventListener('input', recalcFR1));
+
+    loadSavedData();
+    switchPage(1);
+};
+</script>
+</body>
+</html>
